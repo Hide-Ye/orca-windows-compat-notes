@@ -1,0 +1,18 @@
+# This repository lives beside private app data. Explicitly allow its public files.
+*
+!.gitignore
+!README.md
+!CHANGELOG.md
+!LICENSE
+!docs/
+!docs/windows.md
+!docs/agents.md
+!docs/integrations.md
+!docs/upstream-profile-issue.md
+!tools/
+!tools/db_origin.py
+!tests/
+!tests/test_db_origin.py
+!.github/
+!.github/ISSUE_TEMPLATE/
+!.github/ISSUE_TEMPLATE/windows-compat.md
