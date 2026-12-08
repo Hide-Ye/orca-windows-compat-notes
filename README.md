@@ -10,7 +10,7 @@ Windows 上双击 Orca 没反应、升级后群聊突然空白、Bot 消息一�
 | --- | --- |
 | 初装或更新后终端服务起不来，双击没反应，有两个图标 | [随包依赖、快捷方式、失效的版本路径、运行登记 W01–W04](docs/windows.md#w01) |
 | 出现欢迎向导、群组消失、个别会话找不到 | [物理资料目录 W05](docs/windows.md#w05) · [SQLite 及编排库恢复 W06](docs/windows.md#w06) · [OpenCode 历史库 W07](docs/windows.md#w07) |
-| Codex 插件更新失败、Hook 变红、群聊提示仍被占用 | [Git 长路径 C01、Hook 审批 C02、会话写入锁 C03](docs/agents.md#c01) |
+| Codex 插件更新失败、Hook 反复要求审批、群聊提示仍被占用 | [Git 长路径 C01](docs/agents.md#c01) · [脚本更新后的审批 C02](docs/agents.md#c02) · [版本相同仍反复报错](docs/agents.md#c02-git-index) · [会话写入锁 C03](docs/agents.md#c03) |
 | DeepSeek 未发送、找不到模型、底栏余额空白 | [OpenCode 版本与路径 D01、Bot 凭据 D02、余额 D03](docs/agents.md#d01) |
 | Gemini 不回复、额度消失或显示 100%、Antigravity 无法重启 | [网络 A01、额度入口与口径 A02–A03、两个独立的 CLI 设置 A04–A05](docs/agents.md#a01) |
 | Grok 尚未启动，队友也没接单 | [暂停与配额 G01](docs/agents.md#g01) · [默认接单者的写入锁 C03](docs/agents.md#c03) |

@@ -1,5 +1,10 @@
 # 维护日志
 
+## 2026-12-08 · Codex Hook 反复要求审批
+
+- 扩充现有 C02 条目，记录 Codex CLI `0.174.0-alpha.17` 如何将插件缓存内的 Git 索引计入内容指纹，以及核对发布文件、外置 Git 元数据、复核原有审批和回退布局的步骤。[案例与验证记录](docs/agents.md#c02-git-index)
+- 修复当日核对了 Ponytail 的 219 个发布文件，并在真实 Orca 聊天中连续验证两轮，中间刷新了 Git 索引，Hook 失败和审批报错均为零。`SubagentStart` 的执行仍待单独验证。这次仓库更新仅涉及文档。
+
 ## 2026-12-02 23:13（UTC+08:00）· GitHub 首次公开发布
 
 - 已将首版 11 个文件发布到 [Hide-Ye/orca-windows-compat-notes](https://github.com/Hide-Ye/orca-windows-compat-notes) 的 `main` 分支。[首版提交 9cb53ca](https://github.com/Hide-Ye/orca-windows-compat-notes/commit/9cb53caefa66452b5610f44e7eb0ea78b306fd60)

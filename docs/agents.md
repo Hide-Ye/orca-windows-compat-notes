@@ -18,9 +18,28 @@ git config --global core.longpaths true
 <a id="c02"></a>
 ## C02　SessionStart 和 UserPromptSubmit 要求重新批准
 
-**错误线索**是 `plugin contents changed; hook approval required`。市场配置固定了一个提交，但插件清单的安装源仍跟随 `main`。重新检出后，实际加载的脚本内容有变化，原审批不再适用。
+**错误线索**是 `plugin contents changed; hook approval required`。先确认 Orca 启动的 Codex 子进程实际使用哪个 `CODEX_HOME`，再从该环境查看 `hooks/list` 返回的插件路径、命令指纹、内容指纹和信任状态。同一句报错在本机有过两种成因。
+
+### 市场更新后，Hook 脚本发生变化
+
+市场配置固定了一个提交，但插件清单的安装源仍跟随 `main`。重新检出后，实际加载的脚本内容有变化，原审批不再适用。
 
 核对实际加载的版本、脚本变更和触发事件，由账户所有者在对应的 Orca 管理账户中批准这些脚本。本案批准了 `SessionStart`、`UserPromptSubmit` 和 `SubagentStart`。前两项在新会话中实际触发，Codex 能回复；第三项仅核对信任状态。下次内容变化仍需重新审查。排障时应保留针对具体脚本的审批范围。[本案涉及的公开插件变更](https://github.com/DietrichGebert/ponytail/commit/ebd8654c2c627f721eb8f9c0d1bd4090a29f9e10)
+
+<a id="c02-git-index"></a>
+### 插件版本相同，每次调用仍提示重新批准
+
+2026-12-08，Windows 上的 Codex CLI `0.174.0-alpha.17` 和 Ponytail `5.3.3` 出现此问题。Orca 使用共享的 Codex 配置。三个 Hook 的命令指纹都与原审批一致，但插件内容指纹已经不同，运行时把三项标为 `modified`。
+
+**原因。** 对照已批准的提交 `ebd8654` 逐一核验，219 个发布文件均匹配，仅有正常的 Windows 文本换行转换。这个版本的 Codex 也把插件缓存里的 `.git` 目录计入内容指纹。在测试副本中，只改变 Git 索引就能复现指纹变化。最初触发这台机器报错的那一次具体写入没有记录。[该版 Codex 的指纹实现](https://github.com/openai/codex/blob/rust-v0.174.0-alpha.17/codex-rs/hooks/src/engine/plugin_fingerprint.rs)
+
+**修复办法。** 以下处理适用于已经核实发布文件与批准版本一致、且安装缓存内确有完整 `.git` 目录的情形。
+
+1. 在插件更新和 Git 写入都结束后，保留插件工作树，将这份缓存的 Git 元数据移到缓存目录之外，在原位留下标准 `.git` 文本指针（`gitdir: <外置目录>`）。在工作树执行 `git rev-parse HEAD` 确认仍是已批准的提交，用 `git rev-parse --absolute-git-dir` 确认元数据已经外置。
+2. 从 Codex 重新读取内容指纹，经核验后更新原先已批准的三个 Hook。本机分别更新了实际使用的共享配置和 Orca 管理账户的已有审批。测试中，刷新外置 Git 索引后指纹稳定，修改测试脚本仍会改变指纹。
+3. 如需回退布局，先确认版本和指针目标，等待 Git 停止写入，归档指针后把对应元数据目录移回原位，再复核审批。正式升级若改变脚本，重新审查新版本。
+
+**实际验证。** 使用 Orca 子进程的环境和启动参数建立临时会话，`SessionStart`、`UserPromptSubmit` 都报告 `completed`。随后在运行中的 Orca 新建自检聊天，第一轮收到预期回复，刷新 Git 索引后在同一聊天发送第二轮，也收到预期回复。两轮合计 **0 次 Hook 失败、0 次审批报错**。独立进程读回两个账户的三项状态均为 `trusted`；其中 `SubagentStart` 本次只核对了状态，未触发子代理执行。
 
 <a id="c03"></a>
 ## C03　Codex 提示另一个终端仍持有此对话，整群像是卡死
