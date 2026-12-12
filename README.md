@@ -1,6 +1,6 @@
 # Orca Windows 兼容性案例与补丁说明
 
-Windows 上双击 Orca 没反应、升级后群聊突然空白、Bot 消息一直排队，这些现象可能发生在不同环节。本仓库整理了一台 Windows x64 电脑上 Orca 1.4.273 至 1.4.287 期间的排障记录，给出每种故障的识别办法、已试过的修复及验证边界。读者可用随附工具只读比较 SQLite 文件的位置。
+Windows 上双击 Orca 没反应、升级后群聊突然空白、Bot 消息一直排队，这些现象可能发生在不同环节。本仓库整理了一台 Windows x64 电脑上的排障记录，早期案例涉及 Orca 1.4.273 至 1.4.287，后续补充了 1.4.306 的 Codex 会话案例。每项记录都说明如何识别故障、试过哪些修复、验证到哪一步。读者可用随附工具只读比较 SQLite 文件的位置。
 
 **最值得先查的是启动入口。** 在同一台机器上，对同一个逻辑路径运行检查，Windows 资源管理器下的进程看到主库、WAL 和 SHM 全在原生 Roaming，打包桌面宿主下的进程却看到主库在包缓存，另两个文件在原生 Roaming。看到空工作区时，先定位实际读到的文件，再决定是否恢复备份。[复现实测与处理步骤](docs/windows.md#w05)
 
@@ -11,6 +11,7 @@ Windows 上双击 Orca 没反应、升级后群聊突然空白、Bot 消息一�
 | 初装或更新后终端服务起不来，双击没反应，有两个图标 | [随包依赖、快捷方式、失效的版本路径、运行登记 W01–W04](docs/windows.md#w01) |
 | 出现欢迎向导、群组消失、个别会话找不到 | [物理资料目录 W05](docs/windows.md#w05) · [SQLite 及编排库恢复 W06](docs/windows.md#w06) · [OpenCode 历史库 W07](docs/windows.md#w07) |
 | Codex 插件更新失败、Hook 反复要求审批、群聊提示仍被占用 | [Git 长路径 C01](docs/agents.md#c01) · [脚本更新后的审批 C02](docs/agents.md#c02) · [版本相同仍反复报错](docs/agents.md#c02-git-index) · [会话写入锁 C03](docs/agents.md#c03) |
+| Codex 能选到新模型，旧聊天却报元数据缺失或模型不可用 | [用相同账号和模型对照新旧聊天，安全恢复原会话 C04](docs/agents.md#c04) |
 | DeepSeek 未发送、找不到模型、底栏余额空白 | [OpenCode 版本与路径 D01、Bot 凭据 D02、余额 D03](docs/agents.md#d01) |
 | Gemini 不回复、额度消失或显示 100%、Antigravity 无法重启 | [网络 A01、额度入口与口径 A02–A03、两个独立的 CLI 设置 A04–A05](docs/agents.md#a01) |
 | Grok 尚未启动，队友也没接单 | [暂停与配额 G01](docs/agents.md#g01) · [默认接单者的写入锁 C03](docs/agents.md#c03) |

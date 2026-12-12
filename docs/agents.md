@@ -48,6 +48,53 @@ git config --global core.longpaths true
 
 **要续原话题**，先让持有者正常结束该会话，保存其他工作后再考虑完全退出持有者；然后在 Orca 只重试该成员。**要两端同时工作**，使用不同会话；需要继承上下文时可从分支继续。原群曾在锁释放或换用独立会话后实际回复。另一次在测试副本上保持原写入者运行，同时成功创建分支并两次重新打开，保留了原上下文。本机最终选择继续共享历史，原会话同时写入的限制仍然存在。应保留有效会话锁。历史里的红色旧记录也不代表重试仍在失败。[Codex 同类写入锁报告](https://github.com/openai/codex/issues/37450)
 
+<a id="c04"></a>
+## C04　能选到新模型，旧聊天却报模型不可用
+
+模型刚上线或 Orca 更新后，新聊天可能已经用上新版 Codex，而原聊天仍由更新前的进程处理。**先保留原聊天，在同一工作区新开一个独立聊天做对照。** 使用相同的账号、提供商、模型 ID、推理档位和服务层级，只发「连接测试，只回复 OK，不调用工具」。不要重发业务任务。
+
+| 观察到的现象 | 下一步 |
+| --- | --- |
+| 出现 `Model metadata for … not found` 或 `Defaulting to fallback metadata`，但能收到回复 | 客户端缺少模型描述。仅凭这行警告无法判断请求失败或模型被切换，先核对本轮实际使用的模型。 |
+| 原聊天报「Codex 无法使用所选模型」或 `modelNotFound`，同条件的新聊天成功 | 对比两个聊天的实际进程版本和启动时间。若版本相同，检查原会话保存的模型设置和实际登录账号，先别换账号。 |
+| 新旧聊天都失败，或无法选择相同档位 | 核对模型 ID、账号权限、提供商路由、可用档位和客户端更新。若所有新聊天都指向失效的版本目录，参见 [W03](windows.md#w03)。 |
+| 同时出现 `hook approval required` 或会话被占用 | 分别按 [C02](#c02) 核对插件审批、按 [C03](#c03) 检查写入者。单独记录每条错误的时间和结果。 |
+
+### 确认哪个版本正在处理请求
+
+在运行聊天的电脑上，展开 Orca 的 [Settings → Agents → Codex](https://orca.dev/docs/agents/native-chat) 检查聊天运行时。若已安装 Orca CLI，可在对应工作区运行 `orca agent models --agent codex` 查看候选模型。列表能证明 Orca 发现了模型，原会话能否使用还需实测。
+
+普通终端的 `codex --version` 只显示该终端找到的程序。下列 PowerShell 命令列出 Windows 上符合本案安装布局的进程及其版本目录，不打印命令行或用户路径。
+
+```powershell
+Get-CimInstance Win32_Process -Filter "Name='codex.exe'" | ForEach-Object {
+    if ($_.ExecutablePath -match '\\orca\\agent-runtimes\\codex\\([^\\]+)\\bin\\codex\.exe$') {
+        [pscustomobject]@{
+            PID = $_.ProcessId
+            Parent = $_.ParentProcessId
+            Started = $_.CreationDate
+            Runtime = $Matches[1]
+        }
+    }
+}
+```
+
+无输出时，检查自定义安装路径、进程可见性和实际运行主机。若知道 Codex 原生线程 ID，可在本机用 [Process Explorer](https://learn.microsoft.com/en-us/sysinternals/downloads/process-explorer) 按该 ID 查找打开的会话文件，核对持有者。Orca 会话编号与 Codex 线程 ID 可能不同。**只看到两个版本并不能确定哪一个属于故障聊天。**
+
+### 安全恢复原聊天
+
+1. **确认空闲。** 检查本轮是否结束、有没有排队消息或待确认操作，再检查子进程。聊天结束后，预览服务器和 WSL 任务仍可能运行。记录要保留的服务如何启动、使用哪个数据目录、正常响应是什么。进程归属不明、状态冲突或还有工作时，先不要停进程。
+2. **让旧进程退出。** 已确认空闲且依赖服务可安全中断时，优先等 Orca 按现有策略停止该代理。可在 [Settings → Chat UI → Behavior](https://orca.dev/docs/settings) 查看空闲停止设置。如果旧进程一直保留（例如设为 `Never`）且无法单独释放，等其他任务也能安全停止后再完整退出并重开 Orca。确认旧进程已退出。不要批量结束 `codex.exe`、删除聊天、清空历史库或手动删锁。
+3. **在原聊天验收。** 先复查依赖服务，必要时用原数据目录恢复，避免重新初始化。回到原聊天，保持原模型和档位，发同一条测试消息。确认历史可见、新进程已接管、模型没有降级、本轮成功且没有新增元数据或模型错误。先核对旧任务是否已执行，再决定是否重试。
+
+### 本机实测与适用范围
+
+2026-12-12，在 Windows x64、Orca `1.4.306` 上，原会话的 Codex `0.175.0` 对 `gpt-6.3-astra` 先报元数据缺失，再返回 `modelNotFound`。同账号、同工作目录下，`0.177.3` 使用相同的 `Persistent` 推理档位和 `priority` 服务层级测试成功。
+
+核对任务已结束且队列为空后，只释放了原会话的旧进程。两个依附它的本地预览曾短暂中断，恢复后响应与之前一致。Orca 在原线程启动 `0.177.3`，收到预期回复，两条模型错误均未再出现。这里的版本号仅用于复现，尚未确定最低兼容版本，也未证明问题只发生在 Windows。
+
+建议 Orca 在选择模型时向当前会话的进程核对支持列表。若只有新进程支持目标模型，可列出可能受影响的后台任务，提示用户等队列清空后在原线程重新连接。
+
 <a id="d01"></a>
 ## D01　DeepSeek 提示 OpenCode 启动失败，或 OpenCode 版本不兼容
 
