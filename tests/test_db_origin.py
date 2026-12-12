@@ -6,6 +6,35 @@ import unittest
 from pathlib import Path
 
 SCRIPT = Path(__file__).resolve().parents[1] / "tools" / "db_origin.py"
+sys.path.insert(0, str(SCRIPT.parent))
+from db_origin import inspect_files
+sys.path.pop(0)
+
+
+class SummaryTests(unittest.TestCase):
+    def test_split_takes_priority_over_an_unavailable_main(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            roaming, local = root / "Roaming", root / "Local"
+            roaming.mkdir()
+            local.mkdir()
+            wal, shm = roaming / "sample.db-wal", local / "sample.db-shm"
+            wal.touch()
+            shm.touch()
+            lines, code = inspect_files({"main": root, "wal": wal, "shm": shm}, roaming, local)
+            self.assertEqual(code, 1)
+            self.assertEqual(lines, ["main: unavailable", "wal: native-roaming", "shm: other",
+                                     "physical directories: split"])
+
+    def test_unavailable_sidecar_is_not_an_absent_sidecar(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            database = root / "sample.db"
+            database.touch()
+            lines, code = inspect_files({"main": database, "wal": root}, root, root)
+            self.assertEqual(code, 2)
+            self.assertEqual(lines, ["main: native-roaming", "wal: unavailable",
+                                     "physical directories: inconclusive"])
 
 
 @unittest.skipUnless(os.name == "nt", "Windows file-origin diagnostic")
@@ -75,9 +104,6 @@ class OriginTests(unittest.TestCase):
         self.assertIn("main: unavailable", result.stdout)
 
     def test_two_observed_parent_directories_are_split_even_in_one_location_class(self):
-        sys.path.insert(0, str(SCRIPT.parent))
-        self.addCleanup(sys.path.pop, 0)
-        from db_origin import inspect_files
         second = self.roaming / "other"
         second.mkdir()
         self.primary.touch()

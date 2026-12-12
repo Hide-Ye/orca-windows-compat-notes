@@ -17,25 +17,29 @@ def location(path, roaming, local):
     return "other"
 
 
+def _probe(path, roaming, local):
+    try:
+        physical = path.resolve(strict=True)
+        if not stat.S_ISREG(physical.stat().st_mode):
+            return "unavailable", None
+    except FileNotFoundError:
+        return "missing", None
+    except (OSError, RuntimeError):
+        return "unavailable", None
+    return location(physical, roaming, local), physical.parent
+
+
 def inspect_files(files, roaming, local):
     lines = []
     parents = set()
     incomplete = False
     for role, path in files.items():
-        try:
-            physical = path.resolve(strict=True)
-            if not stat.S_ISREG(physical.stat().st_mode):
-                raise OSError("expected a regular file")
-        except FileNotFoundError:
-            label = "missing"
-            incomplete |= role == "main"
-        except (OSError, RuntimeError):
-            label = "unavailable"
-            incomplete = True
-        else:
-            label = location(physical, roaming, local)
-            parents.add(physical.parent)
+        label, parent = _probe(path, roaming, local)
         lines.append(f"{role}: {label}")
+        if parent is not None:
+            parents.add(parent)
+        elif role == "main" or label == "unavailable":
+            incomplete = True
     if len(parents) > 1:
         return lines + ["physical directories: split"], 1
     if incomplete:
